@@ -30,7 +30,6 @@ setup(
             'ekf_node = devol_localization.ekf_localization_node:main',
             'dr_node = devol_localization.dead_reckoning_node:main',
             'viz_node = devol_localization.localization_vis_node:main',
-            'metrics_node = devol_localization.metrics_node:main',
             'kidnapper_node = devol_localization.kidnapper_node:main',
             'goal_monitor_node = devol_localization.goal_monitor_node:main',
             'noise_injector_node = devol_localization.noise_injector_node:main',
