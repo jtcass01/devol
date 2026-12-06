@@ -272,7 +272,7 @@ class LocalizationVisNode(Node):
         self.rrt_path = None  # ndarray (N, 2) of x, y
         self.goals = []  # list of (name, x, y, yaw)
         self.goals_updated = False
-        
+
         # Initialize Trackers with JHU Theme Colors
         # EKF: Heritage Blue, PF: Spirit Blue, DR: Black
         self.ekf = ErrorTracker('EKF', '#002D72')
@@ -461,8 +461,14 @@ class LocalizationVisNode(Node):
 
         # Goals
         (self.goal_points,) = self.ax_map.plot(
-            [], [], '*', color='#FFB81C', markersize=16,
-            markeredgecolor='black', zorder=7, label='Goals',
+            [],
+            [],
+            '*',
+            color='#FFB81C',
+            markersize=16,
+            markeredgecolor='black',
+            zorder=7,
+            label='Goals',
         )
 
         # Helper to setup a robot tracker
@@ -555,14 +561,23 @@ class LocalizationVisNode(Node):
                 for name, gx, gy, gyaw in self.goals:
                     self.goal_labels.append(
                         self.ax_map.annotate(
-                            name, (gx, gy), xytext=(8, 8), textcoords='offset points',
-                            fontsize=9, fontweight='bold', color='#002D72', zorder=8,
+                            name,
+                            (gx, gy),
+                            xytext=(8, 8),
+                            textcoords='offset points',
+                            fontsize=9,
+                            fontweight='bold',
+                            color='#002D72',
+                            zorder=8,
                         )
                     )
                     # Short line showing the goal yaw (the planner uses require_goal_yaw)
                     (heading,) = self.ax_map.plot(
-                        [gx, gx + 0.5 * cos(gyaw)], [gy, gy + 0.5 * sin(gyaw)],
-                        color='black', linewidth=1.5, zorder=7,
+                        [gx, gx + 0.5 * cos(gyaw)],
+                        [gy, gy + 0.5 * sin(gyaw)],
+                        color='black',
+                        linewidth=1.5,
+                        zorder=7,
                     )
                     self.goal_headings.append(heading)
                 self.goals_updated = False

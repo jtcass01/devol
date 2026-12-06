@@ -137,8 +137,10 @@ def recovery_metrics(df, a, times, t0):
 
 def summarize_rate(d, by):
     """Recovered runs (hits) out of kidnapped runs with a detected kidnap (n)."""
-    s = d.dropna(subset=['recovered']).groupby(by, observed=True).recovered.agg(
-        hits='sum', n='count'
+    s = (
+        d.dropna(subset=['recovered'])
+        .groupby(by, observed=True)
+        .recovered.agg(hits='sum', n='count')
     )
     return s[s.n > 0].reset_index().assign(mean=lambda x: x.hits / x.n)
 
@@ -303,7 +305,8 @@ def plot_profiles(traces, noise):
                 warnings.simplefilter('ignore', RuntimeWarning)  # all-NaN / n=1 columns
                 mu = np.nanmean(Y, axis=0)
                 half = (
-                    np.nanstd(Y, axis=0, ddof=1) / np.sqrt(n)
+                    np.nanstd(Y, axis=0, ddof=1)
+                    / np.sqrt(n)
                     * student_t.ppf(0.975, np.maximum(n - 1, 1))
                 )
             mu[n < MIN_PROFILE_RUNS] = np.nan  # tail where few runs remain
@@ -384,8 +387,17 @@ def aligned(rows, slots):
 
 
 def latex(
-    s, name, caption, cols='metric', head=None, digits=3, sig=2, transpose=False, corner=None,
-    colsep=None, split=None,
+    s,
+    name,
+    caption,
+    cols='metric',
+    head=None,
+    digits=3,
+    sig=2,
+    transpose=False,
+    corner=None,
+    colsep=None,
+    split=None,
 ):
     s = s.assign(label=s.label.astype(str))
     order = [lbl for lbl in PALETTE if lbl in set(s.label)]
@@ -429,7 +441,8 @@ def latex(
         return [
             f'    \\begin{{tabular}}{{l{"c" * (hi - lo)}}}',
             r'        \toprule',
-            '        ' + ' & '.join(f'\\textbf{{{h}}}' for h in [heads[0]] + heads[1 + lo : 1 + hi])
+            '        '
+            + ' & '.join(f'\\textbf{{{h}}}' for h in [heads[0]] + heads[1 + lo : 1 + hi])
             + r' \\',
             r'        \midrule',
             *[f'        {row} \\\\' for row in rows],
@@ -491,9 +504,7 @@ def main():
     for ax in axs:
         ax.set(xlabel=noise_x, yscale='log')
     axs[1].legend(loc='center left', bbox_to_anchor=(1.02, 0.5))
-    fig.suptitle(
-        'Accuracy vs. odometry noise, baseline (mean, 95% CI; ▼ = CI extends below axis)'
-    )
+    fig.suptitle('Accuracy vs. odometry noise, baseline (mean, 95% CI; ▼ = CI extends below axis)')
     save(fig, 'noise', s)
     for summary, name, quantity in [
         (s[0], 'noise_pos', 'position RMSE (m)'),
