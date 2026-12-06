@@ -99,7 +99,16 @@ def launch_setup(context):
                 executable='viz_node',
                 name='localization_vis_node',
                 output='screen',
-                parameters=[{'use_sim_time': True}],
+                parameters=[
+                    {
+                        'use_sim_time': True,
+                        'record_video': check('record_video'),
+                        'video_path': arg('video_path'),
+                        'video_speed': float(arg('video_speed')),
+                        'video_fps': float(arg('video_fps')),
+                        'video_region': arg('video_region'),
+                    }
+                ],
             )
         )
 
@@ -212,16 +221,21 @@ def generate_launch_description():
         ('planner', 'rrt_star', 'a_star | rrt | rrt_star'),
         ('max_linear_velocity', '1.0', 'Path follower top speed in m/s'),
         ('pf_num_particles', '400', 'Number of Particles for Particle Filter'),
-        ('gz_gui', 'false', 'Show the Gazebo GUI'),
+        ('gz_gui', 'true', 'Show the Gazebo GUI'),
         ('kidnap', 'true', 'kidnap?'),
         ('monitor_goal', 'true', 'Monitor goal for shutdown?'),
         ('log_metrics', 'true', 'log metrics?'),
         ('log_rate_hz', '10.0', 'Max logging rate in Hz.'),
         ('show_vis', 'true', 'Visualize?'),
-        ('seed', '31', 'Seed for RNG'),
+        ('seed', '67', 'Seed for RNG'),
         ('results_dir', 'results', 'relative directory for results'),
         ('noise', 'true', 'Inject odometry noise?'),
         ('noise_scale', '0.0', 'scale of odometry noise injection'),
+        ('record_video', 'true', 'Record the Live Localization view to a video?'),
+        ('video_path', '', 'Video file; empty -> localization_<timestamp>.mp4 in cwd'),
+        ('video_speed', '10.0', 'Playback speed-up: sim seconds per video second'),
+        ('video_fps', '30.0', 'Video frame rate'),
+        ('video_region', 'map', 'map (Live Localization panel) | figure (whole window)'),
     ]
 
     return LaunchDescription(

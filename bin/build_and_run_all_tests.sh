@@ -6,12 +6,12 @@
 . bin/set_env.sh
 
 # Build the workspace
-echo "Building the workspace..."
+echo "Building the workspace..."ch
 colcon build
 . install/setup.bash
 
 # Configuration for the test harness
-NUM_RUNS=10
+NUM_RUNS=30
 BASE_RESULTS_DIR="test_results"
 
 # Array of particle counts to test

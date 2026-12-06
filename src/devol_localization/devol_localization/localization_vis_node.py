@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 
 import math
-from typing import List
+import os
+import signal
+from datetime import datetime
+from typing import Callable, List, Optional
 from threading import Lock, Thread
-from numpy import array, ndarray, int8 as np_int8, full, cos, sin, uint8 as np_uint8
+from numpy import array, asarray, ndarray, int8 as np_int8, full, cos, sin, uint8 as np_uint8
+import cv2
 from zlib import crc32
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
@@ -18,8 +22,9 @@ from rclpy.executors import SingleThreadedExecutor, ExternalShutdownException
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 
 # ROS 2 Messages
-from nav_msgs.msg import OccupancyGrid, Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry, Path
 from geometry_msgs.msg import PoseWithCovarianceStamped, PoseArray
+from visualization_msgs.msg import MarkerArray
 
 from devol_localization.utils import odom_to_planar, pose_to_planar
 
@@ -120,12 +125,132 @@ class ErrorTracker:
         self.rmse_yaw.append(math.sqrt(self.sum_sq_yaw / self.count))
 
 
+class VideoRecorder:
+    def __init__(
+        self,
+        path: str,
+        clock_fn: Callable[[], float],
+        start_time_fn: Callable[[], Optional[float]],
+        speed: float,
+        fps: float,
+        axes=None,
+        fourcc: str = 'mp4v',
+        logger=None,
+    ):
+        self.path = path
+        self.clock_fn = clock_fn
+        self.start_time_fn = start_time_fn
+        self.fps = fps
+        self.frame_dt = speed / fps  # sim seconds between video frames
+        self.axes = axes  # None -> whole figure
+        self.fourcc = fourcc
+        self.logger = logger
+
+        self.fig = None
+        self.next_frame_t = None
+        self.crop = None  # (row0, row1, col0, col1) in the Agg buffer, fixed at first frame
+        self.size = None  # (width, height) of every video frame
+        self.writer = None
+        self.closed = False
+        self.frames_written = 0
+
+    def attach(self, fig):
+        self.fig = fig
+        fig.canvas.mpl_connect('draw_event', self._on_draw)
+        fig.canvas.mpl_connect('close_event', lambda _evt: self.close())
+
+    def _compute_crop(self, height_px: int, width_px: int):
+        if self.axes is None:
+            r0, r1, c0, c1 = 0, height_px, 0, width_px
+        else:
+            # Display coords have the origin bottom-left; the Agg buffer has it top-left.
+            bb = self.axes.get_tightbbox(self.fig.canvas.get_renderer())
+            c0 = max(0, int(math.floor(bb.x0)))
+            c1 = min(width_px, int(math.ceil(bb.x1)))
+            r0 = max(0, height_px - int(math.ceil(bb.y1)))
+            r1 = min(height_px, height_px - int(math.floor(bb.y0)))
+        # Many codecs and players need even frame sizes.
+        r1 -= (r1 - r0) % 2
+        c1 -= (c1 - c0) % 2
+        self.crop = (r0, r1, c0, c1)
+        self.size = (c1 - c0, r1 - r0)
+
+    def _grab(self) -> ndarray:
+        buf = asarray(self.fig.canvas.buffer_rgba())  # (H, W, 4) RGBA
+        if self.writer is None:
+            self._compute_crop(buf.shape[0], buf.shape[1])
+            self.writer = cv2.VideoWriter(
+                self.path, cv2.VideoWriter_fourcc(*self.fourcc), self.fps, self.size
+            )
+            if not self.writer.isOpened():
+                raise RuntimeError(f'Could not open video file {self.path}')
+            if self.logger:
+                self.logger.info(
+                    f'Recording {self.size[0]}x{self.size[1]} video to {self.path} '
+                    f'({self.frame_dt * self.fps:.1f}x, {self.fps:.0f} fps)'
+                )
+        r0, r1, c0, c1 = self.crop
+        frame = cv2.cvtColor(buf[r0:r1, c0:c1], cv2.COLOR_RGBA2BGR)
+        if (frame.shape[1], frame.shape[0]) != self.size:  # window was resized
+            frame = cv2.resize(frame, self.size)
+        return frame
+
+    def _on_draw(self, _event):
+        if self.closed:
+            return
+        if self.next_frame_t is None:
+            start = self.start_time_fn()
+            if start is None:
+                return  # nothing to record yet
+            self.next_frame_t = start
+        t = self.clock_fn()
+        if t < self.next_frame_t:
+            return  # this redraw falls between two video frames
+        frame = self._grab()
+        while self.next_frame_t <= t:
+            self.writer.write(frame)
+            self.frames_written += 1
+            self.next_frame_t += self.frame_dt
+
+    def close(self):
+        """Finish the file. Safe to call more than once; an unclosed .mp4 will not play."""
+        if self.closed:
+            return
+        self.closed = True
+        if self.writer is not None:
+            self.writer.release()
+            if self.logger:
+                self.logger.info(
+                    f'Saved {self.frames_written} frames '
+                    f'({self.frames_written / self.fps:.1f} s) to {self.path}'
+                )
+
+
 class LocalizationVisNode(Node):
     def __init__(self):
         super().__init__('localization_combined_vis_node')
 
         self.declare_parameter('rate_hz', 5.0)
         self.rate_hz = self.get_parameter('rate_hz').value
+
+        self.declare_parameter('record_video', False)
+        self.declare_parameter('video_path', '')  # '' -> localization_<timestamp>.mp4 in cwd
+        self.declare_parameter('video_speed', 10.0)  # sim seconds per video second
+        self.declare_parameter('video_fps', 30.0)
+        self.declare_parameter('video_region', 'map')  # 'map' | 'figure'
+        self.record_video = bool(self.get_parameter('record_video').value)
+        self.video_speed = float(self.get_parameter('video_speed').value)
+        self.video_fps = float(self.get_parameter('video_fps').value)
+        self.video_region = str(self.get_parameter('video_region').value)
+        video_path = str(self.get_parameter('video_path').value)
+        if not video_path:
+            video_path = f'localization_{datetime.now():%Y%m%d_%H%M%S}.mp4'
+        self.video_path = os.path.abspath(os.path.expanduser(video_path))
+        if self.video_speed <= 0.0 or self.video_fps <= 0.0:
+            raise ValueError('video_speed and video_fps must be positive')
+        if self.video_region not in ('map', 'figure'):
+            raise ValueError("video_region must be 'map' or 'figure'")
+        self.path_found_time = None  # raw sim time (s) of the first non-empty RRT path
 
         # State Variables
         self.data_lock = Lock()  # Protects data arrays across threads
@@ -144,6 +269,10 @@ class LocalizationVisNode(Node):
         self.pf_num_particles = 0
         self.dr_pose = None
 
+        self.rrt_path = None  # ndarray (N, 2) of x, y
+        self.goals = []  # list of (name, x, y, yaw)
+        self.goals_updated = False
+        
         # Initialize Trackers with JHU Theme Colors
         # EKF: Heritage Blue, PF: Spirit Blue, DR: Black
         self.ekf = ErrorTracker('EKF', '#002D72')
@@ -170,6 +299,10 @@ class LocalizationVisNode(Node):
         self.pf_cloud_sub: Subscriber = Subscriber(self, PoseArray, '/devol_drive/pf_pose_cloud')
         self.dr_sub: Subscriber = Subscriber(
             self, PoseWithCovarianceStamped, '/devol_drive/dr_pose'
+        )
+        self.create_subscription(Path, '/devol_drive/rrt_path', self.rrt_path_callback, 10)
+        self.create_subscription(
+            MarkerArray, '/devol_drive/goal_points', self.goal_points_callback, 10
         )
 
         # Synchronize Subs
@@ -199,6 +332,10 @@ class LocalizationVisNode(Node):
         self.ekf_artists = None
         self.pf_artists = None
         self.dr_artists = None
+        self.rrt_line = None
+        self.goal_points = None
+        self.goal_headings = []
+        self.goal_labels = []
 
         self.get_logger().info(f'Combined Visualization Node Started at {self.rate_hz} Hz')
 
@@ -279,6 +416,30 @@ class LocalizationVisNode(Node):
             self.map_extent: List[float] = [xmin, xmax, ymin, ymax]
             self.map_updated = True
 
+    def rrt_path_callback(self, msg: Path):
+        pts = array([[p.pose.position.x, p.pose.position.y] for p in msg.poses])
+        with self.data_lock:
+            self.rrt_path = pts if len(pts) > 0 else None
+            if self.rrt_path is not None and self.path_found_time is None:
+                self.path_found_time = self.get_clock().now().nanoseconds / 1e9
+                self.get_logger().info(f'First path found at sim t={self.path_found_time:.2f} s')
+
+    def now_sec(self) -> float:
+        return self.get_clock().now().nanoseconds / 1e9
+
+    def goal_points_callback(self, msg: MarkerArray):
+        goals = []
+        for m in msg.markers:
+            q = m.pose.orientation
+            yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+            goals.append((m.text, m.pose.position.x, m.pose.position.y, yaw))
+        goals.sort(key=lambda g: g[0])  # Goal 1, Goal 2, Goal 3
+
+        with self.data_lock:
+            if goals != self.goals:
+                self.goals = goals
+                self.goals_updated = True
+
     def init_map_artists(self, ax_map):
         self.ax_map = ax_map
         self.ax_map.set_title('Live Localization')
@@ -291,6 +452,17 @@ class LocalizationVisNode(Node):
         # Scatter for PF Particles
         (self.pf_scatter,) = self.ax_map.plot(
             [], [], '.', color='gray', markersize=2, alpha=0.5, label='PF Particles'
+        )
+
+        # RRT path
+        (self.rrt_line,) = self.ax_map.plot(
+            [], [], '-', color='#CF4520', linewidth=2, alpha=0.9, zorder=4, label='RRT Path'
+        )
+
+        # Goals
+        (self.goal_points,) = self.ax_map.plot(
+            [], [], '*', color='#FFB81C', markersize=16,
+            markeredgecolor='black', zorder=7, label='Goals',
         )
 
         # Helper to setup a robot tracker
@@ -370,6 +542,30 @@ class LocalizationVisNode(Node):
 
             if self.pf_particles is not None and len(self.pf_particles) > 0:
                 self.pf_scatter.set_data(self.pf_particles[:, 0], self.pf_particles[:, 1])
+
+            if self.rrt_path is not None:
+                self.rrt_line.set_data(self.rrt_path[:, 0], self.rrt_path[:, 1])
+
+            if self.goals_updated:
+                for artist in self.goal_labels + self.goal_headings:
+                    artist.remove()
+                self.goal_labels, self.goal_headings = [], []
+
+                self.goal_points.set_data([g[1] for g in self.goals], [g[2] for g in self.goals])
+                for name, gx, gy, gyaw in self.goals:
+                    self.goal_labels.append(
+                        self.ax_map.annotate(
+                            name, (gx, gy), xytext=(8, 8), textcoords='offset points',
+                            fontsize=9, fontweight='bold', color='#002D72', zorder=8,
+                        )
+                    )
+                    # Short line showing the goal yaw (the planner uses require_goal_yaw)
+                    (heading,) = self.ax_map.plot(
+                        [gx, gx + 0.5 * cos(gyaw)], [gy, gy + 0.5 * sin(gyaw)],
+                        color='black', linewidth=1.5, zorder=7,
+                    )
+                    self.goal_headings.append(heading)
+                self.goals_updated = False
 
             self.update_robot(self.gt_pose, self.gt_artists)
             self.update_robot(self.ekf_pose, self.ekf_artists)
@@ -463,11 +659,43 @@ def main(args=None):
         fig, node.render, interval=update_interval_ms, blit=False, cache_frame_data=False
     )
 
+    recorder = None
+    if node.record_video:
+        recorder = VideoRecorder(
+            node.video_path,
+            clock_fn=node.now_sec,
+            start_time_fn=lambda: node.path_found_time,
+            speed=node.video_speed,
+            fps=node.video_fps,
+            axes=ax_map if node.video_region == 'map' else None,
+            logger=node.get_logger(),
+        )
+        recorder.attach(fig)
+
+        # ros2 launch shuts nodes down with SIGINT, then SIGTERM after a timeout. SIGTERM
+        # skips `finally`, so finish the file here and close the window so plt.show() returns.
+        def on_sigterm(_signum, _frame):
+            recorder.close()
+            plt.close('all')
+
+        signal.signal(signal.SIGTERM, on_sigterm)
+
+        # If rclpy is shut down (e.g. by SIGINT) while the window stays open, finish the file.
+        def check_shutdown():
+            if not rclpy.ok():
+                recorder.close()
+
+        shutdown_timer = fig.canvas.new_timer(interval=500)
+        shutdown_timer.add_callback(check_shutdown)
+        shutdown_timer.start()
+
     try:
         plt.show()
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        if recorder is not None:
+            recorder.close()
         node.destroy_node()
         rclpy.try_shutdown()
 
