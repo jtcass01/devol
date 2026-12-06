@@ -8,7 +8,7 @@ The position controller then sends commands to a Gazebo \texttt{DiffDrive} \cite
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\textwidth]{figures/full_system_diagram.png}
+    \includegraphics[width=.5\textwidth]{figures/full_system_diagram.png}
     \caption{Full ROS2 system diagram}
     \label{fig:full_system_diagram}
 \end{figure}
@@ -86,23 +86,55 @@ This can be extended to the discrete case as shown in Equation \ref{eq:discrete_
 \end{equation}
 
 \subsubsection{Odometry Noise Model}
-Chapter 5 of \textit{Probabilistic Robotics} by Thrun \cite{thrun2005probabilistic} provides algorithms for injecting noise into odometry sensors.
-The book argues that command states or measured sensor readings are subject to noise, and this noise can be modeled by a zero-centered random variable with finite variance, as shown in Equation \ref{eq:motion-noise}.
+Chapter 5 of \textit{Probabilistic Robotics} by Thrun \cite{thrun2005probabilistic} models the error in a velocity command or measured velocity as a zero-centered random variable whose spread grows with the size of the motion.
+All three algorithms in this study use this model for the uncertainty of the odometry reading $\textbf{u}_t$, as shown in Equation \ref{eq:motion-noise}.
 
 \begin{equation}\label{eq:motion-noise}
-    \binom{\hat{v}}{\hat{\omega}} = \binom{v}{\omega} + \binom{\sigma_{\alpha_1 \left\lvert v \right\rvert + \alpha_2 \left\lvert \omega \right\rvert}}{\sigma_{\alpha_3 \left\lvert v \right\rvert + \alpha_4 \left\lvert \omega \right\rvert}}
+    \begin{bmatrix} \hat{v}_t \\ \hat{\omega}_t \end{bmatrix} =
+    \begin{bmatrix} v_t \\ \omega_t \end{bmatrix} +
+    \begin{bmatrix} \varepsilon_v \\ \varepsilon_\omega \end{bmatrix},
+    \qquad
+    \varepsilon_v \sim \mathcal{N}(0, \sigma_v^2),
+    \quad
+    \varepsilon_\omega \sim \mathcal{N}(0, \sigma_\omega^2)
 \end{equation}
 
-All three algorithms in this study leverage this concept to model the uncertainty of the odometry.
-Here, $\alpha_1=0.10$ represents the translational noise caused by translation, $\alpha_2=0.01$ represents the translational noise caused by rotation, $\alpha_3=0.01$ represents the rotational noise caused by translation, and $\alpha_4=0.20$ represents the rotational noise caused by rotation.
-These values are used to create noise proportional to the odometry control signal $u_t$ as shown in Equations \ref{eq:v-noise} and \ref{eq:omega-noise}.
+Here, $v_t$ and $\omega_t$ are the reported velocities and $\hat{v}_t$ and $\hat{\omega}_t$ are the velocities the robot actually executed.
+The standard deviations $\sigma_v$ and $\sigma_\omega$ grow linearly with the magnitude of the reading, as shown in Equations \ref{eq:v-noise} and \ref{eq:omega-noise}.
 
 \begin{equation}\label{eq:v-noise}
-\sigma_v = \alpha_1 |v_t| + \alpha_2 |\omega_t|
+    \sigma_v = \alpha_1 |v_t| + \alpha_2 |\omega_t|
 \end{equation}
 \begin{equation}\label{eq:omega-noise}
-\sigma_\omega = \alpha_3 |v_t| + \alpha_4 |\omega_t|
+    \sigma_\omega = \alpha_3 |v_t| + \alpha_4 |\omega_t|
 \end{equation}
+
+$\alpha_1=0.10$ scales the translational noise caused by translation, $\alpha_2=0.01$ the translational noise caused by rotation, $\alpha_3=0.01$ the rotational noise caused by translation, and $\alpha_4=0.20$ the rotational noise caused by rotation.
+Both values are zero while the robot is stationary.
+To keep $M_t$ (Equation \ref{eq:control_noise_covariance}) nonzero, Dead Reckoning and the EKF add a constant $0.001$ to $\sigma_v$ and $\sigma_\omega$.
+The Particle Filter applies its own floor, described in its prediction step.
+
+\subsubsection{Odometry Noise Injection}
+To test the localization algorithms against more uncertainty than the \texttt{WheelSlip} plugin provides, a noise injector node perturbs the raw odometry produced by the \texttt{DiffDrive} plugin, as shown in Figure \ref{fig:full_system_diagram}.
+The injector uses the same four $\alpha$ values as Equations \ref{eq:v-noise} and \ref{eq:omega-noise}, but weights the squared velocities to form a variance, as shown in Equation \ref{eq:inject-var}.
+
+\begin{equation}\label{eq:inject-var}
+    s_v^2 = \alpha_1 v_t^2 + \alpha_2 \omega_t^2,
+    \qquad
+    s_\omega^2 = \alpha_3 v_t^2 + \alpha_4 \omega_t^2
+\end{equation}
+
+Each reading is then replaced by a sample from a normal distribution centered on it, with the standard deviation multiplied by a configurable noise scale $k$, as shown in Equation \ref{eq:inject-sample}.
+
+\begin{equation}\label{eq:inject-sample}
+    \tilde{v}_t \sim \mathcal{N}\left(v_t, \, k^2 s_v^2\right),
+    \qquad
+    \tilde{\omega}_t \sim \mathcal{N}\left(\omega_t, \, k^2 s_\omega^2\right)
+\end{equation}
+
+Only the twist of each \texttt{nav\_msgs/Odometry} message is perturbed; its pose is passed through unchanged.
+When injection is enabled, all three algorithms subscribe to the injector's output instead of the raw odometry, so $\tilde{v}_t$ and $\tilde{\omega}_t$ take the place of $v_t$ and $\omega_t$ in Equations \ref{eq:motion-noise} through \ref{eq:omega-noise}.
+With $k=0$, the odometry passes through unchanged.
 
 \subsubsection{Map}
 The open-source \texttt{octomap\_server} \cite{hornung2013octomap} is used to generate the static map.

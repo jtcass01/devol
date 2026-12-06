@@ -1,74 +1,119 @@
 \section{Results}\label{sec:Results}
-The performance of the EKF, PF, and DR algorithms was evaluated using an automated Robot Operating System (ROS 2) test harness. 
-To ensure statistical significance, each algorithmic configuration underwent 10 independent trials across varying random seeds. 
-All quantitative results are reported as the mean alongside their 95\% Confidence Interval (CI).
-The algorithms were tested under two primary conditions: a baseline navigation scenario and a ``kidnapped robot'' scenario designed to test global localization recovery. 
-To fully evaluate the PF, it was tested across four distinct configurations: PF\_100, PF\_500, PF\_2000, and PF\_5000. 
+Particle filter counts were swept in the set $M=\{ 100,500,2000,5000 \}$.
+Results for these configurations are labeled as PF\_m.
+Each configuration was repeated 30 times with different random seeds.
+The central limit theorem states that the mean of $N$ independent samples approaches a normal distribution as $N$ grows, whatever the distribution of the samples, and a sample size of 30 or more is the conventional threshold at which that approximation is considered adequate \cite{kwak2017central}.
+This threshold is a rule of thumb and not a guarantee, so the stated 95\% coverage is approximate.
 
-\subsection{Algorithm Accuracy}
-Algorithm accuracy was evaluated under the baseline condition by analyzing the Root Mean Square Error (RMSE) for both position and orientation (yaw). 
-As anticipated, the Particle Filter configurations demonstrated varying degrees of accuracy that scaled with the particle count. 
-The PF\_5000 configuration achieved the highest overall accuracy with an average position RMSE of [XX.XX] $\pm$ [X.XX] m and a yaw RMSE of [XX.XX] $\pm$ [X.XX] rad. 
-The lower particle counts showed correspondingly higher errors, with the PF\_100 variant yielding a position RMSE of [XX.XX] $\pm$ [X.XX] m. 
-By comparison, the EKF achieved a position RMSE of [XX.XX] $\pm$ [X.XX] m. 
-This allowed the EKF to outperform the lowest-particle PF configurations, though it fell short of the accuracy provided by PF\_2000 and PF\_5000 due to its susceptibility to linearization errors over time. 
-The DR approach lacked exteroceptive sensor corrections and drifted significantly, resulting in the lowest overall accuracy with a position RMSE of [XX.XX] $\pm$ [X.XX] m. 
-Figure \ref{fig:accuracy_comparison} illustrates the comparative RMSE across all tested methods.
+\subsection{Accuracy}
+Accuracy was measured in the baseline scenario by the position and yaw RMSE of each run (Equation \ref{eq:rmse}).
+Figure \ref{fig:accuracy} and Table \ref{tab:accuracy} compare the algorithms with no injected odometry noise.
+
+The PF was the most accurate algorithm by a wide margin.
+PF-100 achieved a position RMSE of $0.0509\pm0.0017$ m and a yaw RMSE of $0.0222\pm0.0.0070$ rad.
+Increasing the particle count does not reduce the error, with 5000 reaching $0.26\pm0.34$ m and $0.100\pm0.0073$ rad.
+The EKF achieved a position RMSE of $0.22\pm0.12$ m and a yaw RMSE of $0.037\pm0.0014$ rad.
+These results disagree with the hypothesis of Section \ref{sec:Problem-Statement} that the EKF will achieve localization accuracy comparable to the PF.
+DR, which has no exteroceptive correction, drifted throughout every run and had the largest error, $7.30\pm0.31$ m in position and $1.081\pm0.059$ rad in yaw.
 
 \begin{figure}[!htbp]
     \centering
-    % \includegraphics[width=\textwidth]{figures/accuracy_comparison_ci.png}
-    \caption{Comparison of position and yaw Root Mean Square Error (RMSE) across algorithms in the baseline scenario. 
-    Lower values indicate higher accuracy. 
-    Error bars represent the 95\% Confidence Interval.}
-    \label{fig:accuracy_comparison}
+    \includegraphics[width=\textwidth]{figures/accuracy.png}
+    \caption{Position (left) and yaw (right) RMSE in the baseline scenario with no injected odometry noise.
+    Bars show the mean over runs, error bars the 95\% confidence interval, and dots the individual runs.}
+    \label{fig:accuracy}
 \end{figure}
 
-\subsection{Runtime Analysis}
-Computational efficiency was assessed by recording the average execution time per update step for each algorithm. 
-Table \ref{tab:runtime_analysis} summarizes the computational performance of each tested configuration. 
-The EKF demonstrated the lowest computational overhead, requiring an average of only [XX.XX] $\pm$ [X.XX] seconds per update. 
-The DR algorithm performed similarly with an update time of [XX.XX] $\pm$ [X.XX] seconds. 
-In contrast, the PF runtimes scaled linearly with the number of particles. 
-The PF\_100 configuration required [XX.XX] $\pm$ [X.XX] seconds per update, while the PF\_5000 configuration required an average of [XX.XX] $\pm$ [X.XX] seconds, making it the most computationally expensive approach tested. 
-These results highlight the EKF as the optimal choice for systems with strict real-time processing constraints, whereas the PF requires careful selection of particle counts to balance accuracy against available compute resources.
+\input{tables/accuracy.tex}
 
-\begin{table}[!htbp]
+\subsubsection{Sensitivity to Odometry Noise}
+Noise levels $k$ were swept in the set $K=\{ 0, 0.5, 1, 2, 4\}$.
+Figure \ref{fig:noise} and Tables \ref{tab:noise_pos} and \ref{tab:noise_yaw} shows how accuracy changes as the injected odometry noise increases.
+The PF was robust to odometry noise: the median PF-100 position RMSE rose only from 0.0509 m at noise scale 0 to 0.0581 m at noise scale 4.
+Every lidar update re-weights the particles against the map, so odometry errors are corrected before they can accumulate.
+The EKF degraded with noise, reaching a median position RMSE of 8.22 m at noise scale 4.0.
+A likely cause is that larger odometry errors move the predicted pose further from the truth, and ICP, which only refines an alignment near its starting guess, is then more likely to converge to an incorrect one.
+DR's error was large at every noise level.
+
+\begin{figure}[!htbp]
     \centering
-    \caption{Average runtime per update step across algorithms with 95\% Confidence Intervals.}
-    \label{tab:runtime_analysis}
-    \begin{tabular}{lcc}
-        \hline
-        \textbf{Algorithm} & \textbf{Average Runtime (s)} & \textbf{95\% CI ($\pm$ s)} \\
-        \hline
-        Dead Reckoning (DR) & [XX.XX] & [X.XX] \\
-        Extended Kalman Filter (EKF) & [XX.XX] & [X.XX] \\
-        Particle Filter (100) & [XX.XX] & [X.XX] \\
-        Particle Filter (500) & [XX.XX] & [X.XX] \\
-        Particle Filter (2000) & [XX.XX] & [X.XX] \\
-        Particle Filter (5000) & [XX.XX] & [X.XX] \\
-        \hline
-    \end{tabular}
-\end{table}
+    \includegraphics[width=\textwidth]{figures/noise.png}
+    \caption{Position (left) and yaw (right) RMSE in the baseline scenario versus the odometry noise scale, on a logarithmic axis.
+    Points show the median over runs and bars the interquartile range.}
+    \label{fig:noise}
+\end{figure}
+
+\input{tables/noise_pos.tex}
+\input{tables/noise_yaw.tex}
+
+\subsection{Runtime}
+Runtime was measured as the mean wall-clock duration of each algorithm's update step over the baseline runs, pooled across noise levels.
+Figure \ref{fig:runtime} plots it against the PF particle count and Table \ref{tab:runtime} lists the values.
+
+DR, which only integrates odometry, was the cheapest at $0.273\pm0.013$ ms per update.
+The EKF required $16.2\pm1.2$ ms per update.
+Its cost is dominated by the ICP scan match in the measurement update.
+PF-100 required $9.84\pm0.63$ ms, less than the EKF.
+These results disagree with the hypothesis of Section \ref{sec:Problem-Statement} that the EKF will have a significantly lower computational cost than the PF.
+
+The PF's cost grew with the particle count, since each particle is propagated and weighted independently, reaching $610 \pm 47$ ms for PF-5000.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/runtime.png}
+    \caption{Mean runtime per update step versus PF particle count, baseline scenario, pooled over noise levels.
+    Both axes are logarithmic.
+    The EKF and DR do not depend on the particle count.
+    Error bars show the 95\% confidence interval.}
+    \label{fig:runtime}
+\end{figure}
+
+\input{tables/runtime.tex}
 
 \subsection{Kidnap Recovery}
-Robustness to catastrophic tracking failure was evaluated using the kidnapping methodology described previously. 
-For analytical purposes in post-processing, the exact start of the kidnapping event was registered when the position error instantaneously exceeded 1.0 meters. 
-Recovery time was calculated as the duration required for the algorithm to reduce the tracking error back below 0.3 meters. 
+Recovery was evaluated in the kidnapped scenario with the criterion of Section \ref{subsec:Metrics}: an algorithm has recovered once its position error is below 0.3 m and its yaw error below 0.2 rad for 2 s, and each run is judged over the 25 s after the kidnap.
+Figure \ref{fig:recovery} and Tables \ref{tab:recovery_rate}, \ref{tab:recovery_time}, and \ref{tab:recovery_rmse} summarize the recovery rate, the time to recover, and the accuracy after recovery.
 
-The tests confirmed that the PF variants were the only evaluated algorithms capable of global recovery. 
-Following the simulated teleportation, the PF successfully reconverged on the true state, with recovery times improving at higher particle counts. 
-The PF\_100 configuration recovered in an average of [XX.XX] $\pm$ [X.XX] seconds, while the PF\_5000 configuration achieved a faster and more reliable recovery in [XX.XX] $\pm$ [X.XX] seconds. 
-Because the EKF and DR algorithms rely entirely on continuous local tracking, they were unable to resolve the sudden global displacement. 
-Both the EKF and DR completely failed to recover and maintained an error above the threshold for the remainder of the simulation duration. 
-Figure \ref{fig:recovery_time} visualizes the average recovery times across all configurations, showing the capped failure states for the EKF and DR.
+The PF was the only algorithm that recovered.
+PF-100 recovered in more than $93.3\%$ of its kidnapped runs across every noise level.
+PF-500, PF-2000, and PF-5000 recovered in every kidnap run.
+Neither the EKF nor DR recovered in any run.
+
+The mean time to recover for PF-100 was not affected by noise level changes.
+In some cases, larger particle counts shortened the recovery time, because more particles cover the correct region of the map sooner.
+On the other hand, the time to recover went up between PF-2000 and PF-5000 across all noise levels.
+This shows that increasing particle count does not always improve precision.
+
+Once recovered, the PF tracked as well as before the kidnapping: its post-recovery position RMSE of 59.3$\pm$4.7 mm (Table \ref{tab:recovery_rmse}) is comparable to its baseline RMSE in Table \ref{tab:accuracy}.
+These results support the hypothesis of Section \ref{sec:Problem-Statement} that the PF recovers from a kidnapping event significantly more reliably than the EKF.
 
 \begin{figure}[!htbp]
     \centering
-    % \includegraphics[width=\textwidth]{figures/kidnapping_recovery_time_ci.png}
-    \caption{Average time required for each algorithm to recover from a 1.0 meter kidnapping displacement. 
-    Recovery is defined as reducing the position error below 0.3 meters. 
-    Algorithms that failed to recover (EKF and DR) are capped at the remaining simulation duration. 
-    Error bars represent the 95\% Confidence Interval.}
-    \label{fig:recovery_time}
+    \includegraphics[width=\textwidth]{figures/recovery.png}
+    \caption{Kidnap recovery versus odometry noise scale: fraction of runs recovered within \RecHorizonR{} s (left), time to recover for the runs that recovered (center), and position RMSE from recovery to the end of the run (right).
+    Recovery requires position error below 0.3 m and yaw error below 0.2 rad for 2 s.
+    Error bars show the 95\% confidence interval.
+    The EKF and DR never recovered, so they appear only in the left panel.}
+    \label{fig:recovery}
 \end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{figures/recovery_curves.png}
+    \caption{Cumulative fraction of kidnapped runs recovered versus time since the kidnap, one panel per odometry noise scale.
+    Runs that never recovered count as failures throughout, so the curves are not biased toward successful runs.}
+    \label{fig:recovery_curves}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/kidnap_profile_noise_0.png}
+    \caption{Position error (top) and yaw error (bottom) versus time since the kidnap, odometry noise scale 0.
+    Lines show the median across runs and shaded bands the interquartile range.
+    The vertical line marks the kidnap.}
+    \label{fig:kidnap_profile}
+\end{figure}
+
+\input{tables/recovery_rate.tex}
+\input{tables/recovery_time.tex}
+\input{tables/recovery_rmse.tex}

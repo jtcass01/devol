@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+    \centering
+    \caption{Time to recover (s) from kidnapping, recovered runs only (position error $<$ 0.3 m and yaw error $<$ 0.2 rad held for 2 s). Values are mean $\pm$ 95\% CI.}
+    \label{tab:recovery_time}
+    \begin{tabular}{lccccc}
+        \toprule
+        \textbf{Algorithm} & \textbf{k=0} & \textbf{k=0.5} & \textbf{k=1} & \textbf{k=2} & \textbf{k=4} \\
+        \midrule
+        EKF & -- & -- & -- & \phantom{000.}\llap{6}\rlap{${}\pm{}$35}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{7}\rlap{${}\pm{}$22}\phantom{${}\pm{}$000.} \\
+        DR & -- & -- & -- & -- & -- \\
+        PF-100 & \phantom{000.}\llap{12.9}\rlap{${}\pm{}$3.0}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{9.8}\rlap{${}\pm{}$3.1}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{12.5}\rlap{${}\pm{}$3.2}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{9.2}\rlap{${}\pm{}$3.0}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{10.9}\rlap{${}\pm{}$3.4}\phantom{${}\pm{}$000.} \\
+        PF-500 & \phantom{000.}\llap{4.3}\rlap{${}\pm{}$1.4}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{5.1}\rlap{${}\pm{}$2.2}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{3.3}\rlap{${}\pm{}$1.5}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{5.5}\rlap{${}\pm{}$2.1}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{3.8}\rlap{${}\pm{}$1.5}\phantom{${}\pm{}$000.} \\
+        PF-2000 & \phantom{000.}\llap{2.33}\rlap{${}\pm{}$0.56}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{2.38}\rlap{${}\pm{}$0.66}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{2.30}\rlap{${}\pm{}$0.75}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{2.68}\rlap{${}\pm{}$0.87}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{2.52}\rlap{${}\pm{}$0.74}\phantom{${}\pm{}$000.} \\
+        PF-5000 & \phantom{000.}\llap{4.2}\rlap{${}\pm{}$1.3}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{3.9}\rlap{${}\pm{}$1.1}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{4.6}\rlap{${}\pm{}$1.5}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{6.1}\rlap{${}\pm{}$2.0}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{5.5}\rlap{${}\pm{}$1.6}\phantom{${}\pm{}$000.} \\
+        \bottomrule
+    \end{tabular}
+\end{table}

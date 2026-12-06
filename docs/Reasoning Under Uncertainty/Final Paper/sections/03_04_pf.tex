@@ -1,54 +1,82 @@
 \subsection{Particle Filter}
 
-The Particle Filter, implemented as Monte Carlo Localization (MCL), represents the belief state using a set of weighted samples and evaluates the Bayes filter equations \ref{eq:bayes_prediction} and \ref{eq:bayes_measurement_update} by Monte Carlo simulation \cite{thrun2005probabilistic}.
+The Particle Filter implements Augmented Monte Carlo Localization (MCL) as given in Table 8.3 of \cite{thrun2005probabilistic} and reproduced in Algorithm \ref{alg:augmented-mcl}.
+The implementation of the PF node and algorithm can be found in Appendix \ref{subsec:PF implementation}.
+The belief $bel(x_t)$ is represented by $M$ particles $\mathcal{X}_t := x_t^{[1]}, \ldots, x_t^{[M]}$ with importance weights $w_t^{[m]}$.
+Each particle is propagated by sampling the motion model, $x_t^{[m]} \sim p(x_t \mid u_t, x_{t-1}^{[m]})$, which approximates Equation \ref{eq:bayes_prediction}, and weighted by the measurement model, $w_t^{[m]} = p(z_t \mid x_t^{[m]}, m)$, which accounts for Equation \ref{eq:bayes_measurement_update}.
+Resampling in proportion to $w_t^{[m]}$ then yields a set distributed approximately according to $bel(x_t)$ \cite{thrun2005probabilistic}.
+Particles are initialized from the same prior $\mathcal{N}(\mu_0, \Sigma_0)$ as the EKF with $w_0^{[m]} = 1/M$.
+
+\begin{algorithm}[!htbp]
+    \caption{Augmented MCL (Table 8.3 of \cite{thrun2005probabilistic})}
+    \label{alg:augmented-mcl}
+    \begin{algorithmic}[1]
+        \Function{Augmented\_MCL}{$\mathcal{X}_{t-1}, u_t, z_t, m$}
+            \State \textbf{static} $w_{\text{slow}}, w_{\text{fast}}$
+            \State $\bar{\mathcal{X}}_t = \mathcal{X}_t = \emptyset$; \quad $w_{\text{avg}} = 0$
+            \For{$m = 1$ \textbf{to} $M$}
+                \State $x_t^{[m]} = \textproc{sample\_motion\_model}(u_t, x_{t-1}^{[m]})$
+                \State $w_t^{[m]} = \textproc{measurement\_model}(z_t, x_t^{[m]}, m)$
+                \State $\bar{\mathcal{X}}_t = \bar{\mathcal{X}}_t + \langle x_t^{[m]}, w_t^{[m]} \rangle$
+                \State $w_{\text{avg}} = w_{\text{avg}} + \frac{1}{M} w_t^{[m]}$
+            \EndFor
+            \State $w_{\text{slow}} = w_{\text{slow}} + \alpha_{\text{slow}} (w_{\text{avg}} - w_{\text{slow}})$
+            \State $w_{\text{fast}} = w_{\text{fast}} + \alpha_{\text{fast}} (w_{\text{avg}} - w_{\text{fast}})$
+            \For{$m = 1$ \textbf{to} $M$}
+                \If{\textbf{with probability} $\max\{0.0,\ 1.0 - w_{\text{fast}} / w_{\text{slow}}\}$}
+                    \State add random pose to $\mathcal{X}_t$
+                \Else
+                    \State draw $i \in \{1, \ldots, M\}$ with probability $\propto w_t^{[i]}$
+                    \State add $x_t^{[i]}$ to $\mathcal{X}_t$
+                \EndIf
+            \EndFor
+            \State \Return $\mathcal{X}_t$
+        \EndFunction
+    \end{algorithmic}
+\end{algorithm}
+
+After a kidnapping, no particle remains near the true pose, and reweighting alone cannot recover it \cite{thrun2005probabilistic}.
+Augmented MCL detects this from the measurement likelihood.
+A sudden drop in likelihood pulls $w_{\text{fast}}$ below $w_{\text{slow}}$, and random poses are injected in proportion to $1 - w_{\text{fast}}/w_{\text{slow}}$ until a particle near the true pose is found and the likelihood recovers.
+
+Two changes were made to Algorithm \ref{alg:augmented-mcl}.
+First, the number of injected particles is deterministic and capped at 5\% of $M$.
+Second, random poses are drawn uniformly over the map's free cells.
 
 \subsubsection{Prediction}
-The Particle Filter begins the prediction step by creating noise proportional to the velocity commands for each particle using Equations \ref{eq:v-noise} and \ref{eq:omega-noise}.
-It also includes a noise floor value $\sigma_{\omega,\min}=0.02$ to maintain particle spread while the robot is stationary.
-Random noisy movements are then injected into the particles using a normal distribution.
+\textproc{sample\_motion\_model} follows the velocity motion model of Table 5.3 in \cite{thrun2005probabilistic}.
+With $\sigma_v$ and $\sigma_\omega$ from Equations \ref{eq:v-noise} and \ref{eq:omega-noise}, and $\textbf{sample}(b^2)$ a zero-mean normal draw with variance $b^2$ (Table 5.4 of \cite{thrun2005probabilistic}), each particle's velocities are perturbed as
 
-\begin{equation}
-    \Delta d^i \sim \mathcal{N}(v \Delta t, \sigma_v^2 \Delta t)
+\begin{equation}\label{eq:pf-sample-u}
+    \hat{v}^{[m]} = v_t + \frac{\textbf{sample}(\sigma_v^2 \Delta t)}{\Delta t}, \qquad
+    \hat{\omega}^{[m]} = \omega_t + \frac{\textbf{sample}(\sigma_\omega^2 \Delta t)}{\Delta t}
 \end{equation}
 
-\begin{equation}
-    \Delta \varphi^i \sim \mathcal{N}(\omega \Delta t, \sigma_\omega^2 \Delta t)
+\noindent and the particle is moved with Equation \ref{eq:discrete_unicycle_kinematics}:
+
+\begin{equation}\label{eq:pf-propagate}
+    x_t^{[m]} = f\left(x_{t-1}^{[m]}, \hat{u}_t^{[m]}, \Delta t\right) +
+    \left[ \textbf{sample}(\sigma_s^2),\ \textbf{sample}(\sigma_s^2),\ 0 \right]^T
 \end{equation}
 
-These values are then converted into per-particle velocities.
-
-\begin{equation}
-    v^i = \frac{\Delta d^i}{\Delta t}
-\end{equation}
-
-\begin{equation}
-    \omega^i = \frac{\Delta \varphi^i}{\Delta t}
-\end{equation}
-
-These velocities are then applied to each particle using the forward kinematics described in Equation \ref{eq:discrete_unicycle_kinematics}.
-An illustration of the PF prediction algorithm can be found in Figure \ref{fig:pf_prediction}.
-
-\begin{figure}[!htbp]
-    \centering
-    \includegraphics[width=\textwidth]{figures/pf_predict.png}
-    \caption{Particle Filter Prediction Algorithm}
-    \label{fig:pf_prediction}
-\end{figure}
+The position noise $\sigma_s = 0.005$ m takes the place of Thrun's final-rotation term $\hat{\gamma}$, keeping the sampled poses from collapsing, and a floor $\sigma_\omega \ge 0.02$ rad/s preserves particle diversity while the robot is stationary.
 
 \subsubsection{Measurement Update}
-The measurement step is illustrated in Figure \ref{fig:pf_update}.
-The weight of each particle is updated using a Likelihood Field sensor model \cite{thrun2005probabilistic}. 
-Rather than extracting a direct pose estimate from the scan like the EKF, the PF evaluates the raw LiDAR ranges against a pre-computed distance transform map found using SciPy \cite{scipyedt}. 
-For a given particle pose hypothesis, each LiDAR endpoint $k$ is projected into the global map to find its Euclidean distance $d_k$ to the nearest obstacle. Assuming zero-mean Gaussian sensor noise with standard deviation $\sigma_{hit}$, the likelihood of a single beam is:
-\begin{equation}
-p(z_t^k \mid \mathbf{x}_t^{[m]}) \propto \exp \left( -\frac{d_k^2}{2\sigma_{hit}^2} \right)
+\textproc{measurement\_model} is the likelihood field range finder model of Table 6.3 in \cite{thrun2005probabilistic}.
+Each valid beam endpoint is projected into the map from the particle's pose and the LiDAR offset $t_L$, and its distance $\mathit{dist}_k$ to the nearest occupied cell is read from a Euclidean distance transform of the \texttt{OccupancyGrid} precomputed with SciPy \cite{scipyedt}.
+Assuming independent beams, the scan likelihood is
+
+\begin{equation}\label{eq:pf-likelihood}
+    p(z_t \mid x_t^{[m]}, m) = \prod_{k=1}^{K} \left( z_{\text{hit}} \cdot \textbf{prob}(\mathit{dist}_k, \sigma_{\text{hit}}^2) + \frac{z_{\text{random}}}{z_{\max}} \right)
 \end{equation}
-The total weight for particle $m$ is proportional to the product of the likelihoods of all valid beams. 
-To prevent numerical underflow in floating-point operations, this is computed in log-space using the log-sum-exp trick:
-\begin{equation}
-w_t^{[m]} = \eta \exp \left( \sum_{k} \log p(z_t^k \mid \mathbf{x}_t^{[m]}) \right)
-\end{equation}
-where $\eta$ is a normalization constant ensuring that $\sum_{m=1}^M w_t^{[m]} = 1$.
+
+\noindent with $z_{\text{hit}} = 1$, $z_{\text{random}} = 10^{-6}$, $\sigma_{\text{hit}} = 0.25$ m, and $z_{\max}$ the LiDAR's maximum range.
+Max-range readings are discarded, as in \cite{thrun2005probabilistic}, and the product is evaluated as a sum of logarithms to avoid underflow.
+
+Rather than resampling after every scan, the weights are carried forward, $w_t^{[m]} = \eta\, w_{t-1}^{[m]}\, p(z_t \mid x_t^{[m]}, m)$, and resampling is performed only when the effective sample size $N_{\text{eff}} = 1 / \sum_m (w_t^{[m]})^2$ falls below $M/2$ \cite{arulampalam2002tutorial}, or when particles are injected.
+Resampling uses the low-variance sampler of Table 4.4 in \cite{thrun2005probabilistic}, after which all weights are reset to $1/M$.
+The published pose and covariance are the weighted mean (circular for $\theta$) and weighted covariance of the particles, computed before resampling.
+The update is illustrated in Figure \ref{fig:pf_update}.
 
 \begin{figure}[!htbp]
     \centering
@@ -56,9 +84,3 @@ where $\eta$ is a normalization constant ensuring that $\sum_{m=1}^M w_t^{[m]} =
     \caption{Particle Filter Update Algorithm}
     \label{fig:pf_update}
 \end{figure}
-
-\subsubsection{Resampling}
-To prevent particle deprivation, where a majority of the computational effort is spent updating particles with near-zero weights, low-variance resampling is applied. 
-A new set of $M$ particles is drawn from the current set with replacement, where the probability of drawing particle $m$ is proportional to its weight $w_t^{[m]}$. 
-This focuses the distribution on the most probable regions of the state space.
-The implementation of the PF node and algorithm can be found in Appendix \ref{subsec:PF implementation}.

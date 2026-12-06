@@ -18,7 +18,4 @@ When the robot is within $0.3$ m of the Goal 1 pose, the node starts a 15-second
 When the 15-second timer elapses, the \texttt{Kidnap} node chooses a random valid position in free space and teleports the robot using a service call to Gazebo.
 The local motion planner is robust to this disruption and replans from its new current pose to the existing goal (i.e., Goal 2).
 
-\subsection{Metric Collection}
-Metric collection is performed by the \texttt{Metric} node.
-This node monitors the poses published by the localization algorithms and compares them to the ground truth transform to calculate the Root Mean Square Error (RMSE) for both position and orientation.
-Additionally, the \texttt{Metric} node subscribes to the runtime topics for each localization node to record the computational time required for each estimation step.
+\input{sections/03_06_metrics.tex}

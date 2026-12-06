@@ -73,7 +73,7 @@
         "variant": "cpp",
         "future": "cpp"
     },
-    "latex-workshop.latex.autoBuild.run": "onFileChange",
+    "latex-workshop.latex.autoBuild.run": "never",
     "latex-workshop.latex.recipes": [
         {
             "name": "pdflatex -> bibtex -> pdflatex x2",

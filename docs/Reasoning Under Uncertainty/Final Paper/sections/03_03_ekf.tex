@@ -29,7 +29,7 @@ To mitigate this error, an augmented motion model was designed to include the st
     \end{bmatrix}
 \end{equation}
 
-The related covariance matrix is defined as $\textbf{P}\in\mathbb{R}^{4\times4}$, and the state and covariance are initialized as $\textbf{x}_0=[0,0,0,1]^T$ and $\textbf{P}_0=\text{diag}(0.1^2, 0.1^2, (5\pi/180)^2, 0.3^2)$.
+The related covariance matrix is defined as $\textbf{P}\in\mathbb{R}^{4\times4}$, and the state and covariance are initialized as $\textbf{x}_0= \begin{bmatrix}0 \\ 0 \\ 0 \\ 1\end{bmatrix}$ and $\textbf{P}_0=\text{diag}(0.1^2, 0.1^2, (5\pi/180)^2, 0.3^2)$.
 Therefore, the filter begins by assuming the odometry is unbiased ($\widehat{s}=1$), with a standard deviation of 0.3.
 
 \textbf{Forward Kinematics:} This is achieved by substituting the true yaw rate $s\omega$ for $\omega$ in Equation \ref{eq:discrete_unicycle_kinematics} and appending $s$.
@@ -130,11 +130,11 @@ First, the centroids of the point clouds are found by:
 The covariance matrix is found as follows:
 
 \begin{equation}
-    \textbf{H}_{cov} = \sum_{k = 1}^{K} (p_k - \mu_p) (q_k - \mu_q)^T
+    \textbf{H} = \sum_{k = 1}^{K} (p_k - \mu_p) (q_k - \mu_q)^T
 \end{equation}
 
 Singular Value Decomposition (SVD) is then used to find the optimal transformation.
-Let $\textbf{U}\varLambda \textbf{V}^T$ be the singular value decomposition of $\textbf{H}_{cov}$.
+Let $\textbf{U}\varLambda \textbf{V}^T$ be the singular value decomposition of $\textbf{H}$.
 Then the optimal transformation to minimize the least squares error is shown in Equations \ref{eq:optimal-rotation} and \ref{eq:optimal-translation}:
 
 \begin{equation}\label{eq:optimal-rotation}

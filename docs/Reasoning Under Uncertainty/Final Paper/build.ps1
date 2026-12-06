@@ -3,9 +3,11 @@ Build the document with MiKTeX. No Perl, so no latexmk: this runs the classic
 four-pass sequence directly (pdflatex, bibtex, pdflatex, pdflatex), which is
 all a document with citations and cross-references needs.
 
-    .\build.ps1            build, then report warnings
-    .\build.ps1 -Clean     delete aux files first
+    .\build.ps1            clean build, then report warnings
     .\build.ps1 -Quiet     suppress the warning report
+
+Every build starts by deleting the aux files, so a stale or corrupted .aux
+(e.g. one left half-written by an interrupted run) can never break the build.
 
 The root .tex is found automatically: the one file in this directory that
 contains \documentclass. That way renaming the template for your class does
@@ -13,7 +15,6 @@ not mean editing this script.
 #>
 [CmdletBinding()]
 param(
-    [switch]$Clean,
     [switch]$Quiet
 )
 
@@ -36,10 +37,8 @@ $name = [System.IO.Path]::GetFileNameWithoutExtension($roots[0].Name)
 Write-Host "building $($roots[0].Name)" -ForegroundColor DarkGray
 
 $aux = @("*.aux", "*.bbl", "*.blg", "*.log", "*.out", "*.toc", "*.lof", "*.lot")
-if ($Clean) {
-    Get-ChildItem $aux -ErrorAction SilentlyContinue | Remove-Item -Force
-    Write-Host "cleaned aux files" -ForegroundColor DarkGray
-}
+Get-ChildItem $aux -ErrorAction SilentlyContinue | Remove-Item -Force
+Write-Host "cleaned aux files" -ForegroundColor DarkGray
 
 # TeX tools write routine notices to stderr, and PowerShell 5.1 turns any
 # stderr from a native command into a terminating NativeCommandError under

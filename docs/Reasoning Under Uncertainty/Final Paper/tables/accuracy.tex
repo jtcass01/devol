@@ -1,0 +1,17 @@
+\begin{table}[!htbp]
+    \centering
+    \caption{Baseline localization accuracy at odometry noise scale 0. Values are mean $\pm$ 95\% CI.}
+    \label{tab:accuracy}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Algorithm} & \textbf{Position RMSE (m)} & \textbf{Yaw RMSE (rad)} \\
+        \midrule
+        EKF & \phantom{00000.}\llap{0.22}\rlap{${}\pm{}$0.12}\phantom{${}\pm{}$00000.} & \phantom{00000.}\llap{0.037}\rlap{${}\pm{}$0.014}\phantom{${}\pm{}$00000.} \\
+        DR & \phantom{00000.}\llap{7.30}\rlap{${}\pm{}$0.31}\phantom{${}\pm{}$00000.} & \phantom{00000.}\llap{1.081}\rlap{${}\pm{}$0.059}\phantom{${}\pm{}$00000.} \\
+        PF-100 & \phantom{00000.}\llap{0.0509}\rlap{${}\pm{}$0.0017}\phantom{${}\pm{}$00000.} & \phantom{00000.}\llap{0.0222}\rlap{${}\pm{}$0.0070}\phantom{${}\pm{}$00000.} \\
+        PF-500 & \phantom{00000.}\llap{0.0537}\rlap{${}\pm{}$0.0019}\phantom{${}\pm{}$00000.} & \phantom{00000.}\llap{0.0260}\rlap{${}\pm{}$0.0036}\phantom{${}\pm{}$00000.} \\
+        PF-2000 & \phantom{00000.}\llap{0.29}\rlap{${}\pm{}$0.12}\phantom{${}\pm{}$00000.} & \phantom{00000.}\llap{0.097}\rlap{${}\pm{}$0.030}\phantom{${}\pm{}$00000.} \\
+        PF-5000 & \phantom{00000.}\llap{0.26}\rlap{${}\pm{}$0.34}\phantom{${}\pm{}$00000.} & \phantom{00000.}\llap{0.100}\rlap{${}\pm{}$0.073}\phantom{${}\pm{}$00000.} \\
+        \bottomrule
+    \end{tabular}
+\end{table}

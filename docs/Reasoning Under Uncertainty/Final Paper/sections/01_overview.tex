@@ -9,7 +9,7 @@ Each algorithm approximates a probability distribution for the pose, called the 
 To facilitate the development of the algorithms, this study utilizes the Robot Operating System 2 (ROS2) \cite{macenski2022ros2}.
 ROS2 is a middleware framework that is built on top of the Data Distribution Service (DDS) protocol \cite{pardo2003omg} to support distributed architectures.
 Within the ecosystem, independent processes are referred to as ``nodes.''
-Nodes communicate with one another by publishing and subscribing to shared message queues known as ``topics.''
+Nodes communicate with one another by publishing and subscribing to named channels known as ``topics.''
 The distributed architecture enables asynchronous processing of sensor data and commands.
 
 Additionally, this study utilizes the Gazebo simulation environment, which provides a high-fidelity physics engine and sensor simulation plugins.
@@ -35,4 +35,4 @@ Figure \ref{fig:gazebo_sim_3d} provides a screenshot of the factory at runtime i
 
 The primary objective of this study is to evaluate and compare the performance of different localization algorithms when deployed on a mobile manipulator in a factory setting. 
 Specifically, this work investigates the trade-offs between Dead Reckoning, Extended Kalman Filter, and Particle Filter approaches. 
-By analyzing localization accuracy, computational efficiency, robustness to sensor noise, and kidnapping recovery, this study aims to provide practical insights into selecting the appropriate state estimation strategy for autonomous mobile manipulation.
+By analyzing localization accuracy, computational efficiency, robustness to odometry noise, and kidnapping recovery, this study aims to provide practical insights into selecting the appropriate state estimation strategy for autonomous mobile manipulation.

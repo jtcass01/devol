@@ -20,7 +20,7 @@ graph TD
     DDM ==>|"Odometry"| NoiseInjector
     NoiseInjector ==>|"Noisy Odometry"| AL
     AL ==>|"X_t"| PC
-    PC -->|"(v, ω)"| DDM
+    PC -->|"(v, omega)"| DDM
     DDM -->|"Joint\nVelocities"| Actuators
 
     %% JHU Theme Node Styling
