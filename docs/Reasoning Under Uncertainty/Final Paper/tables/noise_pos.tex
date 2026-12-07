@@ -1,0 +1,29 @@
+\begin{table}[!htbp]
+    \centering
+    \caption{Baseline position RMSE (m) vs. odometry noise scale $k$. Values are mean $\pm$ 95\% CI.}
+    \label{tab:noise_pos}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{$k$} & \textbf{EKF} & \textbf{DR} & \textbf{PF-100} & \textbf{PF-500} \\
+        \midrule
+        0 & \phantom{000.}\llap{0.22}\rlap{${}\pm{}$0.12}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{7.30}\rlap{${}\pm{}$0.31}\phantom{${}\pm{}$000.} & \phantom{000000.}\llap{0.0509}\rlap{${}\pm{}$0.0017}\phantom{${}\pm{}$000000.} & \phantom{00000.}\llap{0.0537}\rlap{${}\pm{}$0.0019}\phantom{${}\pm{}$00000.} \\
+        0.5 & \phantom{000.}\llap{1.01}\rlap{${}\pm{}$0.30}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{7.78}\rlap{${}\pm{}$0.37}\phantom{${}\pm{}$000.} & \phantom{000000.}\llap{0.04719}\rlap{${}\pm{}$0.00084}\phantom{${}\pm{}$000000.} & \phantom{00000.}\llap{0.0545}\rlap{${}\pm{}$0.0020}\phantom{${}\pm{}$00000.} \\
+        1 & \phantom{000.}\llap{2.33}\rlap{${}\pm{}$0.54}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{8.28}\rlap{${}\pm{}$0.49}\phantom{${}\pm{}$000.} & \phantom{000000.}\llap{0.0505}\rlap{${}\pm{}$0.0017}\phantom{${}\pm{}$000000.} & \phantom{00000.}\llap{0.0591}\rlap{${}\pm{}$0.0025}\phantom{${}\pm{}$00000.} \\
+        2 & \phantom{000.}\llap{6.12}\rlap{${}\pm{}$0.90}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{8.76}\rlap{${}\pm{}$0.63}\phantom{${}\pm{}$000.} & \phantom{000000.}\llap{0.0514}\rlap{${}\pm{}$0.0013}\phantom{${}\pm{}$000000.} & \phantom{00000.}\llap{0.0584}\rlap{${}\pm{}$0.0028}\phantom{${}\pm{}$00000.} \\
+        4 & \phantom{000.}\llap{8.22}\rlap{${}\pm{}$0.79}\phantom{${}\pm{}$000.} & \phantom{000.}\llap{9.74}\rlap{${}\pm{}$0.65}\phantom{${}\pm{}$000.} & \phantom{000000.}\llap{0.0581}\rlap{${}\pm{}$0.0012}\phantom{${}\pm{}$000000.} & \phantom{00000.}\llap{0.0604}\rlap{${}\pm{}$0.0027}\phantom{${}\pm{}$00000.} \\
+        \bottomrule
+    \end{tabular}
+    \par\medskip
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{$k$} & \textbf{PF-2000} & \textbf{PF-5000} \\
+        \midrule
+        0 & \phantom{000.}\llap{0.29}\rlap{${}\pm{}$0.12}\phantom{${}\pm{}$000.} & \phantom{00000.}\llap{0.26}\rlap{${}\pm{}$0.34}\phantom{${}\pm{}$00000.} \\
+        0.5 & \phantom{000.}\llap{0.29}\rlap{${}\pm{}$0.15}\phantom{${}\pm{}$000.} & \phantom{00000.}\llap{0.0523}\rlap{${}\pm{}$0.0037}\phantom{${}\pm{}$00000.} \\
+        1 & \phantom{000.}\llap{0.27}\rlap{${}\pm{}$0.17}\phantom{${}\pm{}$000.} & \phantom{00000.}\llap{0.063}\rlap{${}\pm{}$0.012}\phantom{${}\pm{}$00000.} \\
+        2 & \phantom{000.}\llap{0.92}\rlap{${}\pm{}$0.43}\phantom{${}\pm{}$000.} & \phantom{00000.}\llap{0.78}\rlap{${}\pm{}$0.37}\phantom{${}\pm{}$00000.} \\
+        4 & \phantom{000.}\llap{0.76}\rlap{${}\pm{}$0.28}\phantom{${}\pm{}$000.} & \phantom{00000.}\llap{1.51}\rlap{${}\pm{}$0.44}\phantom{${}\pm{}$00000.} \\
+        \bottomrule
+    \end{tabular}
+\end{table}

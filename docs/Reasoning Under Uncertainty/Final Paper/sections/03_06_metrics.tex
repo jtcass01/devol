@@ -1,0 +1,44 @@
+\providecommand{\KidnapJump}{1.0}        % KIDNAP_JUMP [m]
+\providecommand{\RecPos}{0.3}            % RECOVER_POS_THRESH [m]
+\providecommand{\RecYaw}{0.2}            % RECOVER_YAW_THRESH [rad]
+\providecommand{\HoldTime}{2}            % HOLD_TIME [s]
+\providecommand{\RecHorizon}{25}         % RECOVERY_HORIZON [s]
+\providecommand{\LogPeriod}{0.1}         % logging period [s]
+\providecommand{\HoldSamples}{20}        % HOLD_TIME / logging period
+
+\subsection{Data Collection, Metrics, and Analysis}\label{subsec:Metrics}
+Data collection was performed by the \texttt{Logging} node.
+The logging node subscribed to the ground truth, EKF, PF, and DR poses along with their runtimes and the PF pose cloud.
+The node logged the raw poses, runtimes, and covariances of the algorithms to a csv file.
+All metrics are computed from these logs in post-processing.
+
+\subsubsection{Per-Sample Error}
+Let $\mathbf{x}_k = [x_k, y_k, \theta_k]^T$ be the ground truth pose for sample $k$ and $\hat{\mathbf{x}}_k = \begin{bmatrix}\hat{x}_k \\ \hat{y}_k \\ \hat{\theta}_k\end{bmatrix}$ the pose reported by an algorithm.
+The position error and yaw error at sample $k$ are
+\begin{equation}\label{eq:pos-yaw-error}
+    e^{\mathrm{pos}}_k = \sqrt{(\hat{x}_k - x_k)^2 + (\hat{y}_k - y_k)^2}, \qquad
+    e^{\mathrm{yaw}}_k = \left| \operatorname{wrap}(\hat{\theta}_k - \theta_k) \right|.
+\end{equation}
+
+\subsubsection{Accuracy}
+Accuracy is summarized per run by the root mean square error (RMSE) over the $K$ samples of the run,
+\begin{equation}\label{eq:rmse}
+    \mathrm{RMSE}_{\mathrm{pos}} = \sqrt{\frac{1}{K}\sum_{k=1}^{K} \left(e^{\mathrm{pos}}_k\right)^2}, \qquad
+    \mathrm{RMSE}_{\mathrm{yaw}} = \sqrt{\frac{1}{K}\sum_{k=1}^{K} \left(e^{\mathrm{yaw}}_k\right)^2}.
+\end{equation}
+
+\subsubsection{Recovery Criterion}
+An algorithm is considered to have recovered from the kidnapping when its estimate has returned to the true pose and stays there for 2 seconds.
+\begin{equation}\label{eq:recovery}
+    e^{\mathrm{pos}}_k < \RecPos \text{ m} \quad\text{and}\quad e^{\mathrm{yaw}}_k < \RecYaw \text{ rad}
+\end{equation}
+Three metrics follow:
+\begin{itemize}
+    \item \textbf{Recovery rate}: the fraction of runs that recovered within the window.
+    \item \textbf{Time to recover}: the mean of $T_r$ over the runs that recovered. Runs that did not recover have no recovery time and are not included, so this metric must be read together with the recovery rate.
+    \item \textbf{Post-recovery RMSE}: Equation \ref{eq:rmse} evaluated from $t_r$ to the end of the run, which measures whether tracking quality returned to its pre-kidnap level.
+\end{itemize}
+
+\subsubsection{Runtime}
+Each algorithm records the wall-clock duration of every update step.
+The runtime metric of a run is the mean of these durations over the run.

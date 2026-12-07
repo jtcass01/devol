@@ -1,0 +1,14 @@
+\section{Acknowledgements}\label{sec:Acknowledgements}
+This work was completed as part of class work for 605.745 Reasoning Under Uncertainty at Johns Hopkins University taught by Professor Marc Johnson, Ph.D.
+This work was funded by NASA's Advanced Degree Program.
+
+The textbook \textit{Probabilistic Robotics} was heavily referenced during the implementation and writing about EKF and PF algorithms.
+The article \textit{A Review of Point Cloud Registration Algorithms for Mobile Robotics} was heavily referenced during the implementation and writing about the ICP algorithm.
+
+Although this work began by leveraging course work from \textit{605.613 Introduction to Robotics} including implementations for EKF with Landmark and 2D Particle Filter using likelihood field ranges, these implementations had to be heavily modified.
+First off, the initial EKF measurement step had to be rewritten to use ICP instead of the landmark detector.
+Secondly, the previous implementations used a Differential Drive model and did not have an odometry sensor input in their implementations.
+Since this study leveraged the Unicycle Model and Augmented Unicycle Model, due to the addition of an odometry sensor, and a different map model, due to the inclusion of octomap, significant modifications had to be made to both EKF and PF reference algorithms.
+
+Thank you to my coworker Matthew Vaughan whose knowledge on tuning, debugging, and evaluating localization algorithms was incredibly valuable throughout the semester.
+This work was made better by his guidance.
