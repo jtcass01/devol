@@ -1,14 +1,5 @@
 # devol
 
-## Disclaimer
-The package specific to the course project can be found at src/devol_localization.  None of it was written with the aid of gen AI. Other files in different packages like devol_localization_claude and devol_local_planner are from previous classwork, personal investigation, or were written with the aid of Anthropic Claude.
-
-- The code for particle filter node can be found at src/devol_localization/devol_localization/pf_localization_node.py.
-- The code for extended kalman filter node can be found at src/devol_localization/devol_localization/ekf_localization_node.py.
-- The code for dead reckonining node can be found at src/devol_localization/devol_localization/dead_recknoning_node.py.
-
-The results directory includes two test cases: PF with 10 particles, PF with 1000 particles, and PF with 300 particles, both ran with the EKF and DR localization algorithms as well. The accompaning .csv files contain raw time stamped telemetry values.
-
 ## WSL2 or Ubuntu 26.04 Installation/Runing Instructions.
 1. Follow the installation instructions for ROS2 Lyrical on the oficial website: https://docs.ros.org/en/lyrical/Installation/Ubuntu-Install-Debs.html
 
